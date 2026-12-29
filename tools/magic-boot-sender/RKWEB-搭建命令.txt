@@ -1,0 +1,38 @@
+RKWEB 魔术包启动器 · Docker 搭建速查
+====================================
+
+【方式一：docker run（推荐）】
+docker pull xiayi1002/rkweb-magic:latest
+docker run -d --name rkweb --restart unless-stopped --network host \
+  -e RKWEB_PASSWORD=你的密码 -e RKWEB_AUTH=1 -v rkweb-data:/data \
+  xiayi1002/rkweb-magic:latest
+
+或直接在目标机器上运行同目录的 RKWEB-docker-run.sh（自动 pull + 删旧容器 + 启动）：
+  ./RKWEB-docker-run.sh
+  RKWEB_PASSWORD=my-secret ./RKWEB-docker-run.sh     # 自定义默认密码
+  RKWEB_AUTH="0" ./RKWEB-docker-run.sh                  # 默认关闭访问密码
+
+【方式二：docker compose】
+把 docker-compose.yml 放到目标机器目录，然后：
+  docker compose up -d
+  # 自定义默认密码：直接编辑 docker-compose.yml 里 RKWEB_PASSWORD 那行（默认 rkweb）
+  RKWEB_AUTH="0" docker compose up -d                 # 默认关闭访问密码
+  WEB_PORT="53900" docker compose up -d               # 换 Web 端口
+  docker compose down                                 # 停止并删除容器（镜像保留）
+
+【访问】
+浏览器打开 http://<机器IP>:53880
+默认访问密码 rkweb（就这 6 个字符，没有减号；compose 写在 docker-compose.yml 里，docker run 不设 -e 时默认也是它）；
+进页面后右上角"设置"里可随时开关、修改密码（需验证旧密码）。
+改过的密码/开关存在 /data/rkweb.conf，挂了 rkweb-data 卷后重建容器也不会丢。
+
+【常用维护】
+docker ps --filter name=rkweb
+curl -s http://127.0.0.1:53880/api/state
+docker logs --tail 50 rkweb
+docker rm -f rkweb        # 更新前先删
+更新：docker rm -f rkweb && docker pull xiayi1002/rkweb-magic:latest && 重新 docker run
+
+【注意】
+--network host 必须带（UDP 7777 广播 + ACK 回包依赖宿主机网卡），host 模式下 53880 直接暴露，不用 -p。
+镜像 FROM scratch，没有 sh/curl，不能 docker exec，只能在宿主机探活。
