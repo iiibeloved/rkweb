@@ -8,7 +8,7 @@ on:
       - 'work/uboot-bsp-v5/board/rockchip/rkdev/**'
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -56,3 +56,20 @@ jobs:
             work/uboot-bsp-v5/spl/u-boot-spl.dtb
             work/uboot-bsp-v5/u-boot.img
             work/uboot-bsp-v5/idblock.bin
+
+      - name: Publish Release artifacts (image + magic boot senders)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          mkdir -p release
+          cp out/nsy-g68-plus-rkweb-16m.img release/
+          cp "tools/magic-boot-sender/RKWEB魔术包启动器.exe" release/
+          cp "tools/magic-boot-sender/RKWEB魔术包启动器.apk" release/
+          cp "tools/magic-boot-sender/RKWEB-搭建命令.txt" release/
+          TAG="g68-rkweb-16m"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --title "NSY-G68 Plus / BDY-G18 Pro rkweb 16M SPI-NOR" --generate-notes
+          fi
+          gh release upload "$TAG" release/* --clobber
+          gh release view "$TAG"

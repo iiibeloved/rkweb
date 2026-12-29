@@ -223,3 +223,9 @@ CONFIG_SPL_DM_REGULATOR_FIXED=y
 CONFIG_DM_REGULATOR_FIXED=y
 # CONFIG_ROCKCHIP_IODOMAIN is not set
 # CONFIG_MTD_BLK is not set
+# --- rkweb display / sysreset symbols required by rkdev.c / rkweb_fb.c ---
+CONFIG_VIDEO=y
+CONFIG_DISPLAY=y
+CONFIG_DRM_ROCKCHIP=y
+CONFIG_SYSRESET=y
+CONFIG_DM_CHARGE_DISPLAY=y
