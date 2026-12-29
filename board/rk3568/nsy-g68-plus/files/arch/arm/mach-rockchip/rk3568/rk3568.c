@@ -5,13 +5,19 @@
 
 #define LOG_CATEGORY LOGC_ARCH
 
+#include <adc.h>
+#include <command.h>
 #include <dm.h>
 #include <misc.h>
 #include <asm/armv8/mmu.h>
+#include <asm/io.h>
+#include <asm/arch-rockchip/boot_mode.h>
 #include <asm/arch-rockchip/bootrom.h>
 #include <asm/arch-rockchip/grf_rk3568.h>
 #include <asm/arch-rockchip/hardware.h>
 #include <dt-bindings/clock/rk3568-cru.h>
+#include <dm/uclass.h>
+#include <linux/printk.h>
 
 #define PMUGRF_BASE			0xfdc20000
 #define GRF_BASE			0xfdc60000
@@ -203,15 +209,63 @@ int checkboard(void)
 
 #ifdef CONFIG_SPL_BUILD
 /*
- * G68 / G18 Pro: SPL 阶段长按 Reset 进 MaskROM。
- * spl.c 的 spl_board_init() 通过弱符号 rk_spl_board_init() 调用此处；
- * 只触发下载键检测，不引入 proper 的 setup_boot_mode()，避免 SPL 侧语义变化。
+ * G68 / G18 Pro: 长按 Reset 进 MaskROM（SPL 阶段，与 SPI 仓一致）。
+ *
+ * arch/arm/mach-rockchip/Makefile 只在 proper 阶段编入 boot_mode.o，
+ * 因此下载键检测直接放在已编入 SPL 的本文件中；不改动公共 Makefile，
+ * 也不把 proper 的 setup_boot_mode()/plat_boot_mode() 引入 SPL。
+ * spl.c 的 spl_board_init() 通过弱符号 rk_spl_board_init() 调用此处。
  */
-void rockchip_dnl_mode_check(void);
+#ifndef CONFIG_ROCKCHIP_BOOT_MODE_REG
+#define CONFIG_ROCKCHIP_BOOT_MODE_REG 0xfdc20200
+#endif
+
+#define G68_DNL_ADC_CHAN	0
+#define G68_KEY_DOWN_MIN	0
+#define G68_KEY_DOWN_MAX	30
+
+void g68_spl_set_brom_dnl_flag(void)
+{
+	writel(BOOT_BROM_DOWNLOAD, (void *)CONFIG_ROCKCHIP_BOOT_MODE_REG);
+}
+
+void g68_spl_dnl_mode_check(void)
+{
+#if CONFIG_IS_ENABLED(ADC)
+	unsigned int val;
+	struct udevice *dev;
+	struct uclass *uc;
+	int ret;
+
+	ret = uclass_get(UCLASS_ADC, &uc);
+	if (ret)
+		return;
+
+	ret = -ENODEV;
+	uclass_foreach_dev(dev, uc) {
+		if (!strncmp(dev->name, "saradc", 6)) {
+			ret = adc_channel_single_shot(dev->name,
+						      G68_DNL_ADC_CHAN, &val);
+			break;
+		}
+	}
+
+	if (ret) {
+		debug("g68: download key adc check failed (%d)\n", ret);
+		return;
+	}
+
+	if (val >= G68_KEY_DOWN_MIN && val <= G68_KEY_DOWN_MAX) {
+		printf("download key pressed, entering download mode...");
+		g68_spl_set_brom_dnl_flag();
+		do_reset(NULL, 0, 0, NULL);
+	}
+#endif
+}
 
 int rk_spl_board_init(void)
 {
-	rockchip_dnl_mode_check();
+	g68_spl_dnl_mode_check();
 	return 0;
 }
 #endif

@@ -39,7 +39,7 @@ jobs:
           stat -c '%s bytes (limit 0x40000=262144)' work/uboot-bsp-v5/spl/u-boot-spl.bin
           test "$(stat -c %s work/uboot-bsp-v5/spl/u-boot-spl.bin)" -lt 262144
           echo "== SPL symbols =="
-          nm "$SPL" | grep -E 'rockchip_dnl_mode_check|rk_spl_board_init|set_back_to_bootrom_dnl_flag'
+          nm "$SPL" | grep -E 'g68_spl_dnl_mode_check|g68_spl_set_brom_dnl_flag|rk_spl_board_init'
           echo "== SPL strings =="
           strings "$SPL" | grep -F 'download key pressed'
           strings "$SPL" | grep -F 'saradc'
