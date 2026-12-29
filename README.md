@@ -199,6 +199,21 @@ gcc 的软链（`/usr/bin/aarch64-linux-gnu-gcc`），`--check` 会把它认成"
 同样**不要复用旧的 idblock.bin**：树重编后 SPL 变了，旧 idblock 里的 SPL 就和新 FIT 对不上。
 所以 build.sh 每次打包都重新生成 idblock，保证 SPL 与 FIT 同批。
 
+## 本版本差异（NSY-G68 Plus / 16 MiB SPI-NOR）
+
+本仓代码与上游同步，另增 G68 板级适配与云端构建发布，产物见
+[g68-rkweb-16m](https://github.com/iiibeloved/rkweb/releases/tag/g68-rkweb-16m)（含魔术包启动器 exe/apk 与搭建命令）：
+
+| 项目 | 本版做法 |
+| --- | --- |
+| 板级 | `board/rk3568/nsy-g68-plus/`：G68 DTS/defconfig + 65,620 B DDR blob；`files/tools/rkcommon.c` 把主机 mkimage 对 RK3568 的 SPL 上限放宽到 `0x7f000`（G68 SPL 为 `0x10800`） |
+| 构建/发布 | GitHub Actions `build-g68.yml` 云端编译并直接发布，不经本地下载再上传；`idblock` 严格用本树当次编译的 `spl/u-boot-spl.bin`，未使用 `make.sh --idblock` |
+| 16 MiB 布局 | 首 `32 KiB` 为 `0xFF` 擦除态，`0x8000` 为 RKNS/idblock（DDR + 本树 SPL），`0x800000` 为 FIT（ATF + rkweb U-Boot + G68 DTB） |
+
+与群友真机验证基准 `nsy-g68-plus-rkweb-16m.img` 交叉核对：DDR blob 与 ATF BL31 逐字节一致；差异只有两处——
+① RKNS/idblock 的位置（基准在 `0x0`，本版在 `0x8000`，与 SPI 仓真机验证的 `SPI.img` 布局一致）；
+② U-Boot proper 不含上游源码里没有的 G68 网卡/RTL 交换机调试补丁。
+
 ## 来源与致谢
 
 - 灵感和参考来自：[RKdev](https://github.com/dqsq2e2/RKdev)
