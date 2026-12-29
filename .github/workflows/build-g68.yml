@@ -31,6 +31,16 @@ jobs:
           KCFLAGS: -Wno-error=discarded-qualifiers -Wno-error=unused-variable
         run: ./build.sh rk3568/nsy-g68-plus
 
+      - name: Normalize first 32 KiB to SPI-NOR erase state
+        run: |
+          python3 - <<'PY'
+          p = 'out/nsy-g68-plus-rkweb-16m.img'
+          b = bytearray(open(p, 'rb').read())
+          b[:0x8000] = b'\xff' * 0x8000
+          open(p, 'wb').write(b)
+          print('first 32 KiB set to 0xff (RK356x SPI-NOR layout, RKNS at 0x8000)')
+          PY
+
       - name: Cross-check DTB against verified reference
         continue-on-error: true
         run: |
