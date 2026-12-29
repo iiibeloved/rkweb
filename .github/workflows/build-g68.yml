@@ -1,0 +1,58 @@
+name: Build G68 rkweb SPI-NOR image
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'board/rk3568/nsy-g68-plus/**'
+      - 'work/uboot-bsp-v5/board/rockchip/rkdev/**'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout rkweb
+        uses: actions/checkout@v4
+
+      - name: Install host build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq device-tree-compiler bison flex libssl-dev python3 python3-pip
+
+      - name: Prepare ARM64 cross toolchain
+        run: ./tools/get-toolchain.sh
+
+      - name: Build NSY-G68 Plus / BDY-G18 Pro image
+        run: ./build.sh rk3568/nsy-g68-plus
+
+      - name: Cross-check DTB against verified reference
+        continue-on-error: true
+        run: |
+          set -x
+          B=board/rk3568/nsy-g68-plus/reference
+          dtc -I dtb -O dts "$B/ref_spl.dtb" -o /tmp/ref_spl.dts
+          dtc -I dtb -O dts "$B/ref_uboot.dtb" -o /tmp/ref_uboot.dts
+          dtc -I dtb -O dts work/uboot-bsp-v5/spl/u-boot-spl.dtb -o /tmp/our_spl.dts
+          dtc -I dtb -O dts work/uboot-bsp-v5/u-boot.dtb -o /tmp/our_uboot.dts
+          echo "=== SPL DTB diff lines: $(diff -u /tmp/ref_spl.dts /tmp/our_spl.dts | wc -l) ==="
+          echo "=== U-Boot DTB diff lines: $(diff -u /tmp/ref_uboot.dts /tmp/our_uboot.dts | wc -l) ==="
+          diff -u /tmp/ref_spl.dts /tmp/our_spl.dts | head -120 || true
+          diff -u /tmp/ref_uboot.dts /tmp/our_uboot.dts | head -120 || true
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: g68-rkweb-build
+          if-no-files-found: error
+          path: |
+            out/nsy-g68-plus-rkweb-16m.img
+            out/nsy-g68-plus-uboot.img
+            work/uboot-bsp-v5/.config
+            work/uboot-bsp-v5/u-boot.dtb
+            work/uboot-bsp-v5/spl/u-boot-spl.dtb
+            work/uboot-bsp-v5/u-boot.img
+            work/uboot-bsp-v5/idblock.bin
