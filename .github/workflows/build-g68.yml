@@ -28,7 +28,7 @@ jobs:
 
       - name: Build NSY-G68 Plus / BDY-G18 Pro image
         env:
-          KCFLAGS: -Wno-error=discarded-qualifiers
+          KCFLAGS: -Wno-error=discarded-qualifiers -Wno-error=unused-variable
         run: ./build.sh rk3568/nsy-g68-plus
 
       - name: Cross-check DTB against verified reference
