@@ -1,0 +1,31 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+/*
+ * NSY-G68 Plus / BDY-G18 Pro rkweb overlay, appended last by
+ * CONFIG_DEVICE_TREE_INCLUDES (after rk356x-u-boot.dtsi).
+ */
+
+/ {
+	rkdev-web {
+		bootph-all;
+		compatible = "rkdev,web";
+		self = "mmc0";
+		targets = "mmc0", "nvme0", "scsi0", "usb0";
+		port = <80>;
+		window = <0x100000>;
+		/* address = "192.168.1.88"; netmask = "255.255.255.0"; gateway = "192.168.1.1"; */
+		allow-full-write;
+	};
+};
+
+&gmac0 {
+	bootph-all;
+};
+
+&mdio0 {
+	bootph-all;
+};
+
+&sdhci {
+	bootph-pre-ram;
+	bootph-some-ram;
+};

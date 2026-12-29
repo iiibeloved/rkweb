@@ -1,0 +1,48 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+/*
+ * NSY-G68 Plus / BDY-G18 Pro U-Boot glue (16 MiB SPI-NOR boot).
+ * Key SPI-NOR requirements derived from nsy-bdy-g68-g18-spi:
+ *  - Winbond W25Q256JWEQ (JEDEC 0xef6019), SPI_FLASH_WINBOND=y
+ *  - RK3568 sclk_sfc has no divider: 24 MHz minimum, CONFIG_SF_DEFAULT_SPEED=24000000
+ *  - flash@0 must carry both "jedec,spi-nor" and legacy "spi-nor"
+ *  - SPL boot order pinned to /spi@fe300000/flash@0 so cold boot does not
+ *    fall back to MMC1 when no eMMC system is present
+ */
+
+#include "rk356x-u-boot.dtsi"
+
+/ {
+	chosen {
+		stdout-path = &uart2;
+		u-boot,spl-boot-order = "/spi@fe300000/flash@0";
+	};
+};
+
+&sfc {
+	bootph-pre-ram;
+	bootph-some-ram;
+
+	flash@0 {
+		bootph-pre-ram;
+		bootph-some-ram;
+		compatible = "jedec,spi-nor", "spi-nor";
+		spi-max-frequency = <24000000>;
+		spi-rx-bus-width = <1>;
+		spi-tx-bus-width = <1>;
+	};
+};
+
+&saradc {
+	bootph-pre-ram;
+	bootph-some-ram;
+};
+
+&vcc1v8_adc {
+	bootph-pre-ram;
+	bootph-some-ram;
+};
+
+&vcc3v3_sys {
+	bootph-pre-ram;
+	bootph-some-ram;
+};
