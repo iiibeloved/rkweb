@@ -6,6 +6,24 @@
 
 整包仍然是 U-Boot 的量级（DC-A588 现在 `u-boot.itb` 1.68 MB，加上 lwIP 与页面预计 1.9 MB 左右），不再受 16 MB 分区限制。
 
+## 本版本差异（NSY-G68 Plus / 16 MiB SPI-NOR）
+
+本仓代码与上游同步，另增 G68 板级适配与云端构建发布，产物见
+[g68-rkweb-16m](https://github.com/iiibeloved/rkweb/releases/tag/g68-rkweb-16m)（含魔术包启动器 exe/apk 与搭建命令）：
+
+| 项目 | 本版做法 |
+| --- | --- |
+| 板级 | `board/rk3568/nsy-g68-plus/`：G68 DTS/defconfig + 65,620 B DDR blob；`files/tools/rkcommon.c` 把主机 mkimage 对 RK3568 的 SPL 上限放宽到 `0x7f000`（本次 SPL bin 194,531 B，低于 `CONFIG_SPL_MAX_SIZE=0x40000`） |
+| 构建/发布 | GitHub Actions `build-g68.yml` 云端编译并直接发布，不经本地下载再上传；`idblock` 严格用本树当次编译的 `spl/u-boot-spl.bin`，未使用 `make.sh --idblock` |
+| 16 MiB 布局 | 首 `32 KiB` 为 `0xFF` 擦除态，`0x8000` 为 RKNS/idblock（DDR + 本树 SPL），`0x800000` 为 FIT（ATF + rkweb U-Boot + G68 DTB） |
+| MaskROM 恢复 | 与 SPI 仓一致的「**断电 → 按住 Reset 上电 → 松开**」进 MaskROM：SPL 采样 SARADC ch0（0~30）→ 写 BROM magic `0xEF08A53C` 到 `0xfdc20200` → 复位，RKDevTool 直接识别；实现在 `files/arch/arm/mach-rockchip/rk3568/rk3568.c` 与 `boot_mode.c`（`CONFIG_SPL_BOARD_INIT=y`），并设产物级符号/字符串守卫。SPI 仓该能力已真机验证有效；若按键无效，拆机短接 SPI 脚 4/6 或 1/4 强进 MaskROM 兜底 |
+
+与群友真机验证基准 `nsy-g68-plus-rkweb-16m.img` 交叉核对：DDR blob 与 ATF BL31 逐字节一致；差异只有两处——
+① RKNS/idblock 的位置（基准在 `0x0`，本版在 `0x8000`，与 SPI 仓真机验证的 `SPI.img` 布局一致）；
+② U-Boot proper 不含上游源码里没有的 G68 网卡/RTL 交换机调试补丁。
+
+当前发布镜像 SHA-256：`5f12478b4095aab22af5f80754e1fae44ad7da2b3f4a6ebfda83320e79ec8372`（含 MaskROM 按键链路）。
+
 ## 功能说明图片：
 支持在电脑客户端通过网络发送中断命令实现进入web刷机、和启动任意设备。（需要其它功能可叫AI定制）win客户端源码路径：/rkweb/tools/MagicBootSender.cs （可以叫ai定制一个安卓的，这样手机发送魔术包就能控制设备从USB或者nvme启动了）
 
@@ -198,24 +216,6 @@ gcc 的软链（`/usr/bin/aarch64-linux-gnu-gcc`），`--check` 会把它认成"
 
 同样**不要复用旧的 idblock.bin**：树重编后 SPL 变了，旧 idblock 里的 SPL 就和新 FIT 对不上。
 所以 build.sh 每次打包都重新生成 idblock，保证 SPL 与 FIT 同批。
-
-## 本版本差异（NSY-G68 Plus / 16 MiB SPI-NOR）
-
-本仓代码与上游同步，另增 G68 板级适配与云端构建发布，产物见
-[g68-rkweb-16m](https://github.com/iiibeloved/rkweb/releases/tag/g68-rkweb-16m)（含魔术包启动器 exe/apk 与搭建命令）：
-
-| 项目 | 本版做法 |
-| --- | --- |
-| 板级 | `board/rk3568/nsy-g68-plus/`：G68 DTS/defconfig + 65,620 B DDR blob；`files/tools/rkcommon.c` 把主机 mkimage 对 RK3568 的 SPL 上限放宽到 `0x7f000`（本次 SPL bin 194,531 B，低于 `CONFIG_SPL_MAX_SIZE=0x40000`） |
-| 构建/发布 | GitHub Actions `build-g68.yml` 云端编译并直接发布，不经本地下载再上传；`idblock` 严格用本树当次编译的 `spl/u-boot-spl.bin`，未使用 `make.sh --idblock` |
-| 16 MiB 布局 | 首 `32 KiB` 为 `0xFF` 擦除态，`0x8000` 为 RKNS/idblock（DDR + 本树 SPL），`0x800000` 为 FIT（ATF + rkweb U-Boot + G68 DTB） |
-| MaskROM 恢复 | 与 SPI 仓一致的「**断电 → 按住 Reset 上电 → 松开**」进 MaskROM：SPL 采样 SARADC ch0（0~30）→ 写 BROM magic `0xEF08A53C` 到 `0xfdc20200` → 复位，RKDevTool 直接识别；实现在 `files/arch/arm/mach-rockchip/rk3568/rk3568.c` 与 `boot_mode.c`（`CONFIG_SPL_BOARD_INIT=y`），并设产物级符号/字符串守卫。SPI 仓该能力已真机验证有效；若按键无效，拆机短接 SPI 脚 4/6 或 1/4 强进 MaskROM 兜底 |
-
-与群友真机验证基准 `nsy-g68-plus-rkweb-16m.img` 交叉核对：DDR blob 与 ATF BL31 逐字节一致；差异只有两处——
-① RKNS/idblock 的位置（基准在 `0x0`，本版在 `0x8000`，与 SPI 仓真机验证的 `SPI.img` 布局一致）；
-② U-Boot proper 不含上游源码里没有的 G68 网卡/RTL 交换机调试补丁。
-
-当前发布镜像 SHA-256：`5f12478b4095aab22af5f80754e1fae44ad7da2b3f4a6ebfda83320e79ec8372`（含 MaskROM 按键链路）。
 
 ## 来源与致谢
 
