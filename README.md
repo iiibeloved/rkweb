@@ -1,5 +1,7 @@
 # rkweb — U-Boot 内置的 Web 刷机(代码均由AI编写)
 
+> **致谢**：本仓从 [chongshengB/rkweb](https://github.com/chongshengB/rkweb) 复刻，感谢 ONLY 大佬分享开源代码！
+
 在 U-Boot 里直接跑一个 HTTP 服务：浏览器选盘、选固件、流式写盘，不需要 Linux recovery、不需要内核、不需要 initramfs。
 
 支持引导安卓15、安卓17、armbian、飞牛等
@@ -219,5 +221,6 @@ gcc 的软链（`/usr/bin/aarch64-linux-gnu-gcc`），`--check` 会把它认成"
 
 ## 来源与致谢
 
+- 本仓从 [chongshengB/rkweb](https://github.com/chongshengB/rkweb) 复刻，感谢 ONLY 大佬分享开源代码！
 - 灵感和参考来自：[RKdev](https://github.com/dqsq2e2/RKdev)
 - U-Boot 源码采用：[rockchip-linux/u-boot](https://github.com/rockchip-linux/u-boot)
